@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>番茄学习 · 修复增强版</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --tomato: #e86a58; --tomato-dark: #c94a3a; --tomato-light: #fceae5;
+            --text-primary: #2d2420; --text-secondary: #6d5a52; --text-light: #a08d84;
+            --card-bg: rgba(255,255,255,0.92); --card-border: rgba(240,230,225,0.9);
+            --shadow-sm: 0 1px 6px rgba(0,0,0,0.04); --shadow-md: 0 4px 18px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 36px rgba(0,0,0,0.08); --shadow-tomato: 0 4px 16px rgba(232,93,74,0.25);
+            --radius-xl: 28px; --radius-lg: 20px; --radius-md: 16px; --radius-pill: 50px;
+            --green: #4caf7d; --gold: #f0b544; --gold-light: #fef7e8;
+            --font-display: 'SF Pro Display','Segoe UI','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+            --font-body: 'SF Pro Text','Segoe UI','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+            --bg-body: #fcf1ec;
+            --heat-0: #f0e8e4; --heat-1: #fce4de; --heat-2: #f8b4a0;
+            --heat-3: var(--tomato); --heat-4: var(--tomato-dark);
+        }
+        [data-theme="dark"] {
+            --tomato: #f08270; --tomato-dark: #da5a48; --tomato-light: #3a2c28;
+            --text-primary: #f2ebe8; --text-secondary: #cdbdb6; --text-light: #9a8a82;
+            --card-bg: rgba(38,32,29,0.92); --card-border: rgba(75,62,56,0.85);
+            --shadow-sm: 0 1px 8px rgba(0,0,0,0.15); --shadow-md: 0 4px 20px rgba(0,0,0,0.22);
+            --shadow-lg: 0 10px 40px rgba(0,0,0,0.3); --shadow-tomato: 0 4px 18px rgba(240,130,112,0.25);
+            --bg-body: #1a1614; --green: #63bf88; --gold: #f5b942; --gold-light: #332b1a;
+            --heat-0: #2c2522; --heat-1: #443834; --heat-2: #6b4e48;
+            --heat-3: var(--tomato); --heat-4: var(--tomato-dark);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:var(--font-body); background:var(--bg-body); min-height:100vh; display:flex; justify-content:center; align-items:stretch; color:var(--text-primary); -webkit-tap-highlight-color:transparent; position:relative; overflow-x:hidden; }
+        .app-container { max-width:600px; width:100%; min-height:100vh; background:var(--card-bg); display:flex; flex-direction:column; position:relative; z-index:1; }
+        .page { display:none; flex:1; padding:15px 16px 90px; animation:fadeIn 0.15s; min-height:100vh; }
+        .page.active { display:block; }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+        .auth-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(6px); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
+        .auth-panel { background:var(--card-bg); border-radius:var(--radius-lg); padding:24px; width:100%; max-width:380px; box-shadow:var(--shadow-lg); }
+        .auth-panel h3 { font-size:1.3rem; font-weight:800; margin-bottom:16px; text-align:center; }
+        .auth-input { width:100%; padding:12px 16px; border-radius:var(--radius-pill); border:2px solid var(--card-border); font-size:16px; outline:none; background:var(--card-bg); color:var(--text-primary); margin-bottom:10px; }
+        .auth-input:focus { border-color:var(--tomato); box-shadow:0 0 0 3px rgba(232,93,74,0.1); }
+        .auth-btn { width:100%; padding:12px; border-radius:var(--radius-pill); font-weight:700; font-size:16px; border:none; cursor:pointer; transition:all 0.2s; margin-top:6px; }
+        .auth-btn-primary { background:var(--tomato); color:#fff; }
+        .auth-btn-primary:hover { background:var(--tomato-dark); }
+        .auth-btn-outline { background:transparent; color:var(--text-secondary); border:2px solid var(--card-border); }
+        .auth-btn-outline:hover { background:var(--tomato-light); color:var(--tomato); }
+        .auth-toggle { text-align:center; margin-top:10px; font-size:14px; color:var(--text-secondary); cursor:pointer; }
+        .auth-toggle:hover { color:var(--tomato); }
+        .avatar-upload { display:flex; align-items:center; gap:10px; margin:10px 0; }
+        .avatar-preview { width:56px; height:56px; border-radius:50%; background:var(--tomato-light); display:flex; align-items:center; justify-content:center; font-size:28px; overflow:hidden; flex-shrink:0; }
+        .avatar-preview img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+        .avatar-upload-label { padding:8px 14px; border-radius:var(--radius-pill); background:var(--gold-light); color:#b47d2e; font-size:14px; cursor:pointer; }
+        .bottom-nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); max-width:600px; width:100%; background:var(--card-bg); border-top:1.5px solid var(--card-border); display:flex; justify-content:space-around; padding:10px 8px calc(10px + env(safe-area-inset-bottom)); z-index:100; }
+        .nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; color:var(--text-light); cursor:pointer; border:none; background:none; padding:4px 14px; }
+        .nav-item.active { color:var(--tomato); font-weight:700; }
+        .nav-item .nav-icon { font-size:20px; }
+        .card { background:var(--card-bg); border-radius:var(--radius-md); padding:16px; border:1.5px solid var(--card-border); box-shadow:var(--shadow-sm); margin-bottom:10px; }
+        .timer-display { font-size:3.5rem; font-weight:900; letter-spacing:4px; text-align:center; }
+        .timer-display.running { color:var(--tomato); }
+        .timer-display.paused { color:var(--text-secondary); }
+        .timer-display.idle { color:var(--text-light); }
+        .btn { padding:10px 18px; border-radius:var(--radius-pill); font-weight:700; font-size:15px; border:none; cursor:pointer; transition:all 0.2s; }
+        .btn-primary { background:var(--tomato); color:#fff; }
+        .btn-outline { background:var(--card-bg); color:var(--text-secondary); border:2px solid var(--card-border); }
+        .btn-green { background:var(--green); color:#fff; }
+        .btn-green:disabled { background:#d5c9c3; }
+        .todo-list, .record-list { list-style:none; display:flex; flex-direction:column; gap:5px; }
+        .todo-item, .record-item { background:var(--card-bg); border-radius:var(--radius-md); padding:10px 12px; border:1.5px solid var(--card-border); }
+        .todo-item { display:flex; align-items:center; gap:8px; }
+        .todo-check { width:22px; height:22px; border-radius:50%; border:2.5px solid #d5cac4; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; color:transparent; flex-shrink:0; }
+        .todo-check.checked { background:var(--green); border-color:var(--green); color:#fff; }
+        .todo-text { flex:1; font-size:14px; word-break:break-word; }
+        .todo-text.completed { text-decoration:line-through; color:var(--text-light); }
+        .todo-pomodoro { font-size:12px; color:var(--tomato); cursor:pointer; background:var(--tomato-light); border-radius:20px; padding:2px 8px; }
+        .todo-delete, .record-delete { background:none; border:none; color:#d0c2bc; cursor:pointer; font-size:16px; padding:4px 6px; }
+        .record-item { display:flex; align-items:center; justify-content:space-between; }
+        .record-name { font-weight:700; font-size:14px; }
+        .record-meta { font-size:12px; color:var(--text-light); }
+        .record-duration { font-weight:800; color:var(--tomato); font-size:14px; }
+        .achievement-badge { display:inline-flex; gap:4px; background:var(--gold-light); color:#b47d2e; padding:3px 8px; border-radius:20px; font-size:12px; font-weight:700; }
+        .toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:var(--text-primary); color:#fff; padding:10px 20px; border-radius:20px; font-size:14px; z-index:300; opacity:0; transition:all 0.3s; }
+        .toast.show { opacity:1; }
+        .focus-mode-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:var(--bg-body); z-index:400; display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; pointer-events:none; padding-top:env(safe-area-inset-top); }
+        .focus-mode-overlay.active { opacity:1; pointer-events:auto; }
+        .focus-mode-timer { font-size:6rem; font-weight:900; color:var(--text-primary); }
+        .focus-mode-exit { position:absolute; top:20px; right:20px; width:50px; height:50px; border-radius:50%; border:2px solid var(--card-border); font-size:20px; cursor:pointer; }
+        .theme-dot { width:32px; height:32px; border-radius:50%; cursor:pointer; border:2px solid var(--card-border); }
+        .theme-dot.active { border-color:var(--text-primary); box-shadow:0 0 0 3px rgba(232,93,74,0.3); }
+        .heatmap-cell { border-radius:2px; }
+        .heatmap-labels { display:grid; grid-template-columns:repeat(53,9px); gap:2px; margin-bottom:2px; font-size:9px; color:var(--text-light); text-align:center; }
+        .heatmap-label-cell { width:9px; height:12px; overflow:hidden; }
+        @media (max-width:480px) { .page { padding:12px 10px 80px; } .timer-display { font-size:2.8rem; } }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="toast" id="toast"></div>
+        <div class="auth-overlay" id="authOverlay">
+            <div class="auth-panel">
+                <h3 id="authTitle">🔐 登录</h3>
+                <div id="authNameField" style="display:none;">
+                    <input type="text" class="auth-input" id="authNameInput" placeholder="昵称" maxlength="20">
+                </div>
+                <input type="email" class="auth-input" id="authEmailInput" placeholder="邮箱地址" maxlength="60">
+                <input type="password" class="auth-input" id="authPasswordInput" placeholder="密码（至少6位）" maxlength="30">
+                <div id="authAvatarSection" style="display:none;">
+                    <div class="avatar-upload">
+                        <div class="avatar-preview" id="authAvatarPreview">🍅</div>
+                        <label class="avatar-upload-label" for="authAvatarFile">上传头像</label>
+                        <input type="file" id="authAvatarFile" accept="image/*" style="display:none;">
+                    </div>
+                </div>
+                <button class="auth-btn auth-btn-primary" id="btnAuthSubmit">登录</button>
+                <button class="auth-btn auth-btn-outline" id="btnAuthGuest" style="margin-top:8px;">👤 游客模式进入</button>
+                <div class="auth-toggle" id="btnAuthToggle">没有账号？注册</div>
+            </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;">
+            <div>
+                <h1 style="font-size:1.1rem;">🍅 番茄学习</h1>
+                <div id="headerUserInfo" style="font-size:12px;color:var(--text-light);">游客</div>
+            </div>
+            <div style="display:flex;gap:5px;">
+                <button class="btn btn-outline" id="btnFocusMode" style="padding:6px 10px;">🎯</button>
+                <button class="btn btn-outline" id="btnThemeToggle" style="padding:6px 10px;">🌙</button>
+                <button class="btn btn-outline" id="btnSoundSettings" style="padding:6px 10px;">🔔</button>
+            </div>
+        </div>
+
+        <div class="page active" id="pageHome">
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                <span class="achievement-badge" id="achievementBadge">🔥 0天</span>
+                <span class="achievement-badge" id="totalPomoBadge">🍅 0</span>
+            </div>
+            <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;">
+                <span style="font-weight:700;font-size:14px;">🎯 每日目标</span>
+                <input type="number" id="goalInput" min="1" max="1440" value="120" style="width:55px;padding:6px;border-radius:20px;border:2px solid var(--card-border);background:var(--card-bg);color:var(--text-primary);text-align:center;font-size:16px;">
+                <span style="font-size:12px;color:var(--text-light);">分钟</span>
+                <div style="flex:1;min-width:80px;">
+                    <div style="height:8px;background:#f0e8e4;border-radius:20px;overflow:hidden;"><div id="goalProgressBar" style="height:100%;width:0%;background:var(--tomato);transition:width 0.4s;"></div></div>
+                    <div id="goalEstimate" style="font-size:12px;color:var(--text-light);"></div>
+                </div>
+                <span id="goalStatus" style="font-size:12px;color:var(--text-secondary);font-weight:600;">0/120</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <div class="card" style="flex:1;text-align:center;padding:10px;"><div id="statTotalMinutes" style="font-size:1.2rem;font-weight:800;">0</div><div style="font-size:11px;color:var(--text-light);">今日(分)</div></div>
+                <div class="card" style="flex:1;text-align:center;padding:10px;"><div id="statSessions" style="font-size:1.2rem;font-weight:800;">0</div><div style="font-size:11px;color:var(--text-light);">次数</div></div>
+                <div class="card" style="flex:1;text-align:center;padding:10px;"><div id="statTomatoes" style="font-size:1.2rem;font-weight:800;">0</div><div style="font-size:11px;color:var(--text-light);">🍅</div></div>
+            </div>
+            <div class="card" style="padding:10px;">
+                <div style="display:flex;gap:3px;margin-bottom:6px;">
+                    <button class="mode-tab active" data-mode="countdown" style="flex:1;padding:8px;border:none;background:transparent;border-radius:20px;font-weight:700;">⏳ 倒计时</button>
+                    <button class="mode-tab" data-mode="stopwatch" style="flex:1;padding:8px;border:none;background:transparent;border-radius:20px;font-weight:700;">⏱️ 正计时</button>
+                </div>
+                <div id="presetRow" style="display:flex;gap:5px;overflow-x:auto;touch-action:pan-x;padding-bottom:4px;"></div>
+            </div>
+            <div class="card" style="text-align:center;padding:16px;">
+                <div id="timerDisplay" class="timer-display idle">25:00</div>
+                <div style="font-size:13px;color:var(--text-secondary);margin:8px 0;"><span id="statusText">准备就绪</span></div>
+                <div style="display:flex;gap:5px;justify-content:center;">
+                    <button class="btn btn-outline" id="btnReset" style="padding:8px 14px;">↺</button>
+                    <button class="btn btn-primary" id="btnStartPause" style="padding:8px 18px;">▶ 开始</button>
+                    <button class="btn btn-green" id="btnSaveRecord" disabled style="padding:8px 14px;">✔ 保存</button>
+                </div>
+                <div style="margin-top:8px;"><input type="text" id="noteInput" placeholder="✏️ 本次学习内容" style="width:100%;padding:8px;border-radius:20px;border:1.5px solid var(--card-border);background:var(--card-bg);color:var(--text-primary);font-size:16px;"></div>
+                <div id="currentTaskDisplay" style="font-size:12px;color:var(--text-light);margin-top:4px;">📌 当前任务：无</div>
+                <div style="font-size:12px;color:var(--text-light);margin-top:6px;">空格=开始 · R=重置 · S=保存</div>
+            </div>
+        </div>
+
+        <div class="page" id="pageTodo">
+            <div style="font-size:1rem;font-weight:800;margin-bottom:10px;">📝 待办清单 <span id="todoCountBadge" style="font-size:12px;background:var(--tomato-light);color:var(--tomato);padding:2px 8px;border-radius:20px;">0</span></div>
+            <div style="display:flex;gap:5px;margin-bottom:8px;"><input type="text" id="todoInput" placeholder="添加学习任务" style="flex:1;padding:10px;border-radius:20px;border:2px solid var(--card-border);background:var(--card-bg);color:var(--text-primary);font-size:16px;"><button class="btn btn-primary" id="btnAddTodo" style="padding:10px 14px;">添加</button></div>
+            <ul id="todoList" style="list-style:none;display:flex;flex-direction:column;gap:5px;"></ul>
+        </div>
+
+        <div class="page" id="pageRecords">
+            <div style="font-size:1rem;font-weight:800;margin-bottom:10px;">📚 学习记录</div>
+            <ul id="recordList" style="list-style:none;display:flex;flex-direction:column;gap:5px;"></ul>
+            <div class="card" style="padding:10px;margin-top:8px;">
+                <div style="font-size:13px;font-weight:700;margin-bottom:5px;">📊 统计</div>
+                <div style="display:flex;gap:3px;margin-bottom:5px;">
+                    <button class="chart-tab active" data-period="week" style="padding:3px 8px;border-radius:15px;border:1.5px solid var(--card-border);background:transparent;font-size:12px;">7天</button>
+                    <button class="chart-tab" data-period="month" style="padding:3px 8px;border-radius:15px;border:1.5px solid var(--card-border);background:transparent;font-size:12px;">30天</button>
+                    <button class="chart-tab" data-period="year" style="padding:3px 8px;border-radius:15px;border:1.5px solid var(--card-border);background:transparent;font-size:12px;">1年</button>
+                </div>
+                <div style="position:relative;height:160px;width:100%;">
+                    <canvas id="studyChart"></canvas>
+                </div>
+            </div>
+            <div class="card" style="padding:10px;margin-top:8px;">
+                <div style="font-size:13px;font-weight:700;margin-bottom:5px;">📅 热力图</div>
+                <div style="overflow-x:auto;padding-top:2px;">
+                    <div id="heatmapLabels" class="heatmap-labels" style="display:grid;grid-template-columns:repeat(53,9px);gap:2px;"></div>
+                    <div id="heatmapGrid" style="display:grid;grid-template-columns:repeat(53,9px);grid-template-rows:repeat(7,9px);gap:2px;min-width:max-content;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="pageProfile">
+            <div id="guestBanner" style="display:none;background:var(--gold-light);border-radius:10px;padding:8px;text-align:center;margin-bottom:8px;font-size:12px;">⚠️ 游客数据仅本地</div>
+            <div class="card" style="text-align:center;padding:16px;">
+                <div id="userAvatar" style="width:60px;height:60px;border-radius:50%;background:var(--tomato-light);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 8px;overflow:hidden;">👤</div>
+                <div id="userName" style="font-weight:800;">游客</div>
+                <div id="userEmail" style="font-size:12px;color:var(--text-light);">未登录</div>
+                <div style="margin-top:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+                    <button id="btnEditProfile" style="display:none;padding:7px 12px;border-radius:15px;background:var(--tomato);color:#fff;border:none;">✏️</button>
+                    <button id="btnLoginRegister" style="padding:7px 12px;border-radius:15px;background:var(--tomato);color:#fff;border:none;">登录</button>
+                    <button id="btnLogout" style="display:none;padding:7px 12px;border-radius:15px;background:transparent;border:2px solid var(--card-border);">退出</button>
+                </div>
+            </div>
+            <div class="card" style="padding:12px;">
+                <div style="font-weight:700;margin-bottom:8px;">📈 本周报告</div>
+                <div style="display:flex;gap:8px;">
+                    <div style="flex:1;text-align:center;"><div id="weekTotalMinutes" style="font-size:1.2rem;font-weight:800;color:var(--tomato);">0</div><div style="font-size:11px;color:var(--text-light);">分钟</div></div>
+                    <div style="flex:1;text-align:center;"><div id="weekTotalSessions" style="font-size:1.2rem;font-weight:800;color:var(--tomato);">0</div><div style="font-size:11px;color:var(--text-light);">次数</div></div>
+                    <div style="flex:1;text-align:center;"><div id="weekTotalTodos" style="font-size:1.2rem;font-weight:800;color:var(--tomato);">0</div><div style="font-size:11px;color:var(--text-light);">完成</div></div>
+                </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                <span class="achievement-badge" id="achievementBadge2">🔥 0</span>
+                <span class="achievement-badge" id="maxDayBadge">📈 0</span>
+                <span class="achievement-badge" id="earlyBadge">🌅 0</span>
+                <span class="achievement-badge" id="nightBadge">🌙 0</span>
+                <span class="achievement-badge" id="clearBadge">✅ 0</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;">
+                <button class="btn btn-outline" id="btnExportData" style="padding:6px 10px;font-size:12px;">📤 CSV</button>
+                <button class="btn btn-outline" id="btnExportJSON" style="padding:6px 10px;font-size:12px;">💾 JSON</button>
+                <button class="btn btn-outline" id="btnImportJSON" style="padding:6px 10px;font-size:12px;">📥 导入</button>
+                <button class="btn btn-outline" id="btnClearAll" style="padding:6px 10px;font-size:12px;color:#d9534f;">🗑️</button>
+            </div>
+            <div class="card" style="padding:10px;">
+                <div style="font-weight:700;margin-bottom:6px;">🎨 主题色</div>
+                <div id="themeSelector" style="display:flex;gap:6px;justify-content:center;">
+                    <div class="theme-dot" data-accent="#e86a58" style="background:#e86a58;"></div>
+                    <div class="theme-dot" data-accent="#4caf7d" style="background:#4caf7d;"></div>
+                    <div class="theme-dot" data-accent="#5b8def" style="background:#5b8def;"></div>
+                    <div class="theme-dot" data-accent="#a78bda" style="background:#a78bda;"></div>
+                </div>
+            </div>
+            <div class="card" style="padding:10px;">
+                <div style="font-weight:700;margin-bottom:6px;">⏱️ 自定义预设</div>
+                <div style="display:flex;gap:5px;">
+                    <input type="number" id="newPresetInput" min="1" max="180" placeholder="分钟" style="flex:1;padding:6px;border-radius:15px;border:2px solid var(--card-border);background:var(--card-bg);color:var(--text-primary);font-size:16px;">
+                    <button class="btn btn-primary" id="btnAddPreset" style="padding:6px 10px;font-size:12px;">添加</button>
+                </div>
+                <div id="customPresetList" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;"></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-item active" data-page="pageHome">🏠 首页</button>
+            <button class="nav-item" data-page="pageTodo">📝 待办</button>
+            <button class="nav-item" data-page="pageRecords">📊 记录</button>
+            <button class="nav-item" data-page="pageProfile">👤 我的</button>
+        </div>
+    </div>
+
+    <div class="auth-overlay" id="editProfileOverlay" style="display:none;">
+        <div class="auth-panel">
+            <h3>✏️ 编辑资料</h3>
+            <input type="text" id="editNameInput" class="auth-input" placeholder="昵称" maxlength="20">
+            <div class="avatar-upload">
+                <div class="avatar-preview" id="editAvatarPreview">🍅</div>
+                <label class="avatar-upload-label" for="editAvatarFile">上传头像</label>
+                <input type="file" id="editAvatarFile" accept="image/*" style="display:none;">
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+                <button class="btn btn-outline" id="btnEditCancel">取消</button>
+                <button class="btn btn-primary" id="btnEditSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-overlay" id="soundPopup" style="display:none;">
+        <div class="auth-panel">
+            <h3>🔔 提示音效</h3>
+            <div style="margin:8px 0;">
+                <label style="font-size:14px;"><input type="radio" name="soundOption" value="beep" checked> 铃声</label><br>
+                <label style="font-size:14px;"><input type="radio" name="soundOption" value="chime"> 风铃</label><br>
+                <label style="font-size:14px;"><input type="radio" name="soundOption" value="bird"> 鸟鸣</label>
+            </div>
+            <div style="display:flex;gap:6px;justify-content:flex-end;">
+                <button class="btn btn-outline" id="btnSoundCancel">取消</button>
+                <button class="btn btn-primary" id="btnSoundSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="focus-mode-overlay" id="focusModeOverlay">
+        <div class="focus-mode-timer" id="focusModeTimer">25:00</div>
+        <div id="focusModeQuote" style="font-size:1rem;color:var(--text-secondary);margin:16px 0;">"专注是成功的基石"</div>
+        <button class="focus-mode-exit" id="focusModeExit">✕</button>
+    </div>
+
+    <script>
+    (function() {
+        const KEYS = { theme:'tr_theme', accent:'tr_accent', sound:'tr_sound', user:'tr_user', users:'tr_users', timer:'tr_timer' };
+        function dataKey(userId){ return userId ? `tr_data_${userId}` : 'tr_data_guest'; }
+
+        let pomodoroPhase='focus', pomodoroCount=0;
+        let settings={shortBreak:5,longBreak:15,interval:4,notif:true,autoSave:true,autoMode:true};
+        let currentMode='countdown', countdownSeconds=25*60, stopwatchSeconds=0;
+        let isRunning=false, timerInterval=null, sessionSaved=false, hasTimerStarted=false;
+        let records=[], todos=[], dailyGoal=120, currentTaskId=null;
+        let currentUser=null, authMode='login';
+        let authTempAvatarData=null, editTempAvatarData=null;
+        let soundType=localStorage.getItem(KEYS.sound)||'beep';
+        let customPresets=[30];
+        let chartPeriod='week';
+        let startedPresetSeconds=25*60;
+        let studyChart=null, toastTimeout=null;
+        let audioCtx=null; // 全局音频上下文
+
+        const $=id=>document.getElementById(id);
+        // DOM引用
+        const timerDisplay=$('timerDisplay'), statusText=$('statusText');
+        const btnStartPause=$('btnStartPause'), btnReset=$('btnReset'), btnSaveRecord=$('btnSaveRecord');
+        const noteInput=$('noteInput'), modeTabs=document.querySelectorAll('.mode-tab');
+        const recordList=$('recordList'), todoList=$('todoList'), todoInput=$('todoInput'), btnAddTodo=$('btnAddTodo');
+        const statTotalMinutes=$('statTotalMinutes'), statSessions=$('statSessions'), statTomatoes=$('statTomatoes');
+        const goalInput=$('goalInput'), goalProgressBar=$('goalProgressBar'), goalStatus=$('goalStatus'), goalEstimate=$('goalEstimate');
+        const btnThemeToggle=$('btnThemeToggle');
+        const todoCountBadge=$('todoCountBadge');
+        const btnFocusMode=$('btnFocusMode');
+        const focusModeOverlay=$('focusModeOverlay'), focusModeTimer=$('focusModeTimer'), focusModeQuote=$('focusModeQuote'), focusModeExit=$('focusModeExit');
+        const btnExportData=$('btnExportData'), btnExportJSON=$('btnExportJSON'), btnImportJSON=$('btnImportJSON'), btnClearAll=$('btnClearAll');
+        const heatmapGrid=$('heatmapGrid'), heatmapLabels=$('heatmapLabels'), chartTabs=document.querySelectorAll('.chart-tab');
+        const studyChartCanvas=$('studyChart');
+        const btnLoginRegister=$('btnLoginRegister'), btnLogout=$('btnLogout'), btnEditProfile=$('btnEditProfile');
+        const authOverlay=$('authOverlay'), authTitle=$('authTitle');
+        const authNameInput=$('authNameInput'), authEmailInput=$('authEmailInput'), authPasswordInput=$('authPasswordInput');
+        const btnAuthToggle=$('btnAuthToggle'), btnAuthSubmit=$('btnAuthSubmit'), btnAuthGuest=$('btnAuthGuest');
+        const authNameField=$('authNameField'), authAvatarSection=$('authAvatarSection'), authAvatarPreview=$('authAvatarPreview'), authAvatarFile=$('authAvatarFile');
+        const btnEditCancel=$('btnEditCancel'), btnEditSave=$('btnEditSave');
+        const editProfileOverlay=$('editProfileOverlay'), editNameInput=$('editNameInput'), editAvatarPreview=$('editAvatarPreview'), editAvatarFile=$('editAvatarFile');
+        const btnSoundSettings=$('btnSoundSettings'), soundPopup=$('soundPopup');
+        const btnSoundCancel=$('btnSoundCancel'), btnSoundSave=$('btnSoundSave');
+        const weekTotalMinutes=$('weekTotalMinutes'), weekTotalSessions=$('weekTotalSessions'), weekTotalTodos=$('weekTotalTodos');
+        const guestBanner=$('guestBanner'), userAvatar=$('userAvatar'), userName=$('userName'), userEmail=$('userEmail'), headerUserInfo=$('headerUserInfo');
+        const themeSelector=$('themeSelector');
+        const presetRow=$('presetRow'), customPresetList=$('customPresetList');
+        const btnAddPreset=$('btnAddPreset'), newPresetInput=$('newPresetInput');
+
+        function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');if(toastTimeout)clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>t.classList.remove('show'),1800);}
+        function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+        function getDayKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+        function getUserId(){return currentUser?currentUser.email:'guest';}
+        function getDataKey(){return dataKey(getUserId());}
+        function loadUserData(){
+            try{
+                const data=JSON.parse(localStorage.getItem(getDataKey())||'{}');
+                records=data.records||[];
+                todos=data.todos||[];
+                dailyGoal=data.dailyGoal||120;
+                customPresets=data.presets||[30];
+                settings={...settings,...(data.settings||{})};
+                pomodoroCount=data.pomodoroCount||0;
+            }catch(e){records=[];todos=[];dailyGoal=120;customPresets=[30];pomodoroCount=0;}
+            goalInput.value=dailyGoal;
+            todos=todos.map(t=>({...t,pomodoroCount:t.pomodoroCount||0}));
+        }
+        function saveUserData(){
+            const data={records,todos,dailyGoal,presets:customPresets,settings,pomodoroCount};
+            try{localStorage.setItem(getDataKey(),JSON.stringify(data));}catch(e){showToast('存储空间不足');}
+        }
+        function saveRecords(){saveUserData();}
+        function saveTodos(){saveUserData();}
+        function saveGoal(){saveUserData();}
+        function saveSettings(){saveUserData();}
+        function savePresets(){saveUserData();}
+        function loadUsers(){try{return JSON.parse(localStorage.getItem(KEYS.users)||'[]');}catch(e){return[];}}
+        function saveUsers(u){try{localStorage.setItem(KEYS.users,JSON.stringify(u));}catch(e){showToast('存储空间不足');}}
+        function loadCurrentUser(){try{return JSON.parse(localStorage.getItem(KEYS.user));}catch(e){return null;}}
+        function saveCurrentUser(u){try{localStorage.setItem(KEYS.user,JSON.stringify(u));}catch(e){showToast('存储空间不足');}}
+
+        function updateUserUI(){
+            if(currentUser){
+                const av=currentUser.avatar||'🍅';
+                userAvatar.innerHTML=av.startsWith('data:')?`<img src="${av}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`:av;
+                userName.textContent=currentUser.name||currentUser.email.split('@')[0];
+                userEmail.textContent=currentUser.email;
+                btnLoginRegister.textContent='切换账号';
+                btnLogout.style.display='inline-block';
+                btnEditProfile.style.display='inline-block';
+                guestBanner.style.display='none';
+                headerUserInfo.textContent=currentUser.name||currentUser.email;
+            }else{
+                userAvatar.textContent='👤';userName.textContent='游客';userEmail.textContent='未登录';
+                btnLoginRegister.textContent='登录/注册';btnLogout.style.display='none';btnEditProfile.style.display='none';
+                guestBanner.style.display='block';headerUserInfo.textContent='游客';
+            }
+        }
+
+        async function hashPassword(pw){const encoder=new TextEncoder();const data=encoder.encode(pw);const hash=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');}
+
+        async function handleAuthSubmit(){
+            const name=authNameInput.value.trim();
+            const email=authEmailInput.value.trim();
+            const pw=authPasswordInput.value;
+            if(authMode==='register'){
+                if(!name){showToast('请输入昵称');return;}
+                if(!email||!email.includes('@')||pw.length<6){showToast('邮箱和6位以上密码');return;}
+                const users=loadUsers();
+                if(users.some(u=>u.email===email)){showToast('已注册');return;}
+                const hashed=await hashPassword(pw);
+                const newUser={email,password:hashed,name,avatar:authTempAvatarData||'🍅'};
+                users.push(newUser);saveUsers(users);
+                currentUser=newUser;saveCurrentUser(currentUser);
+                loadUserData();
+                authOverlay.style.display='none';updateUserUI();showToast('✅ 注册成功');
+            }else{
+                if(!email||pw.length<6){showToast('请输入邮箱和密码');return;}
+                const users=loadUsers();
+                const hashed=await hashPassword(pw);
+                const user=users.find(u=>u.email===email&&u.password===hashed);
+                if(!user){showToast('邮箱或密码错误');return;}
+                currentUser=user;saveCurrentUser(currentUser);
+                loadUserData();
+                authOverlay.style.display='none';updateUserUI();showToast('✅ 登录成功');
+            }
+            authEmailInput.value='';authPasswordInput.value='';authNameInput.value='';
+            renderPresets();updateUI();renderChart();renderHeatmap();
+        }
+
+        function renderPresets(){
+            const defaults=[15,25,45,60];
+            const all=[...defaults,...customPresets.filter(p=>!defaults.includes(p))];
+            presetRow.innerHTML='';
+            all.forEach(min=>{
+                const btn=document.createElement('button');
+                btn.className='preset-btn'+(min===Math.floor(countdownSeconds/60)&&!isRunning?' active':'');
+                btn.dataset.minutes=min;btn.textContent=min+'分';
+                btn.style.cssText='padding:6px 10px;border-radius:20px;border:2px solid var(--card-border);background:var(--card-bg);color:var(--text-primary);cursor:pointer;white-space:nowrap;';
+                btn.addEventListener('click',()=>{
+                    if(isRunning)pauseTimer();
+                    document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+                    btn.classList.add('active');
+                    countdownSeconds=min*60;hasTimerStarted=false;sessionSaved=false;
+                    if(pomodoroPhase!=='focus')pomodoroPhase='focus';
+                    updateUI();saveTimerState();btnStartPause.textContent='▶ 开始';
+                });
+                presetRow.appendChild(btn);
+            });
+            customPresetList.innerHTML='';
+            customPresets.forEach(min=>{
+                const tag=document.createElement('span');
+                tag.textContent=min+'分 ✕';
+                tag.style.cssText='padding:3px 8px;border-radius:15px;background:var(--tomato-light);color:var(--tomato);font-size:12px;cursor:pointer;';
+                tag.addEventListener('click',()=>{customPresets=customPresets.filter(p=>p!==min);savePresets();renderPresets();});
+                customPresetList.appendChild(tag);
+            });
+        }
+        function addPreset(){
+            const min=parseInt(newPresetInput.value);
+            const defaults=[15,25,45,60];
+            if(!min||min<1||min>180){showToast('1-180分钟');newPresetInput.value='';return;}
+            if(customPresets.includes(min)||defaults.includes(min)){showToast('该预设已存在');newPresetInput.value='';return;}
+            customPresets.push(min);savePresets();renderPresets();newPresetInput.value='';
+            showToast(`✅ 已添加 ${min} 分钟`);
+        }
+
+        function saveTimerState(){
+            localStorage.setItem(KEYS.timer,JSON.stringify({pomodoroPhase,currentMode,countdownSeconds,stopwatchSeconds,isRunning,hasTimerStarted,sessionSaved,savedAt:Date.now(),startedPresetSeconds,userId:getUserId()}));
+        }
+        function loadTimerState(){
+            try{
+                const s=JSON.parse(localStorage.getItem(KEYS.timer));
+                if(!s)return false;
+                if(s.userId!==getUserId())return false;
+                const elapsed=Math.min(Math.floor((Date.now()-s.savedAt)/1000),300);
+                pomodoroPhase=s.pomodoroPhase||'focus';currentMode=s.currentMode||'countdown';
+                countdownSeconds=s.countdownSeconds;stopwatchSeconds=s.stopwatchSeconds;
+                hasTimerStarted=s.hasTimerStarted;sessionSaved=s.sessionSaved;
+                startedPresetSeconds=s.startedPresetSeconds||getPresetSeconds();
+                if(s.isRunning){
+                    if(currentMode==='countdown'){
+                        countdownSeconds=Math.max(0,countdownSeconds-elapsed);
+                        if(countdownSeconds===0&&hasTimerStarted){isRunning=false;if(settings.autoMode)handlePomodoroComplete();}
+                        else{isRunning=true;startTimerInterval();}
+                    }else{stopwatchSeconds+=elapsed;isRunning=true;startTimerInterval();}
+                }else isRunning=false;
+                return true;
+            }catch(e){return false;}
+        }
+
+        function updateTimerDisplay(){
+            const ds=currentMode==='countdown'?countdownSeconds:stopwatchSeconds;
+            const m=Math.floor(ds/60),s=ds%60;
+            timerDisplay.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+            timerDisplay.className='timer-display'+(isRunning?' running':hasTimerStarted?' paused':' idle');
+            focusModeTimer.textContent=timerDisplay.textContent;
+        }
+        function updateStatusUI(){
+            if(isRunning){
+                if(currentMode==='countdown'){statusText.textContent=pomodoroPhase==='focus'?'🔥 专注中...':pomodoroPhase==='shortBreak'?'☕ 短休息...':'🌿 长休息...';}
+                else statusText.textContent='🔥 正计时中...';
+            }else{
+                const pt={focus:'专注',shortBreak:'短休息',longBreak:'长休息'}[pomodoroPhase];
+                statusText.textContent=`${pt} | 番茄 ${pomodoroCount}`;
+            }
+        }
+        function updateSaveBtn(){
+            if(isRunning||sessionSaved){btnSaveRecord.disabled=true;return;}
+            if(currentMode==='countdown'){btnSaveRecord.disabled=!((countdownSeconds<startedPresetSeconds&&hasTimerStarted)||(countdownSeconds===0&&hasTimerStarted));}
+            else btnSaveRecord.disabled=!(stopwatchSeconds>0&&hasTimerStarted);
+        }
+        function getPresetSeconds(){const ap=document.querySelector('.preset-btn.active');return ap?parseInt(ap.dataset.minutes)*60:25*60;}
+        function startTimerInterval(){
+            if(timerInterval)clearInterval(timerInterval);
+            timerInterval=setInterval(()=>{
+                if(currentMode==='countdown'){
+                    if(countdownSeconds>0)countdownSeconds--;
+                    if(countdownSeconds<=0){countdownSeconds=0;pauseTimer();playSound(soundType);if(settings.autoMode){handlePomodoroComplete();}else{showToast('⏰ 结束');}updateUI();}
+                }else stopwatchSeconds++;
+                updateUI();saveTimerState();
+            },1000);
+        }
+        function startTimer(){
+            if(isRunning)return;
+            if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();}
+            isRunning=true;hasTimerStarted=true;sessionSaved=false;
+            startedPresetSeconds=getPresetSeconds();
+            startTimerInterval();updateUI();saveTimerState();
+        }
+        function pauseTimer(){if(!isRunning)return;isRunning=false;if(timerInterval){clearInterval(timerInterval);timerInterval=null;}updateUI();saveTimerState();}
+        function resetTimer(){
+            if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+            isRunning=false;hasTimerStarted=false;sessionSaved=false;
+            if(currentMode==='countdown'){const ap=document.querySelector('.preset-btn.active');countdownSeconds=ap?parseInt(ap.dataset.minutes)*60:25*60;}
+            else stopwatchSeconds=0;
+            startedPresetSeconds=getPresetSeconds();
+            updateUI();saveTimerState();btnStartPause.textContent='▶ 开始';
+        }
+        function switchMode(mode){
+            if(mode===currentMode)return;
+            pauseTimer();hasTimerStarted=false;sessionSaved=false;currentMode=mode;
+            if(mode==='countdown'){const ap=document.querySelector('.preset-btn.active');countdownSeconds=ap?parseInt(ap.dataset.minutes)*60:25*60;}
+            else stopwatchSeconds=0;
+            modeTabs.forEach(t=>t.classList.toggle('active',t.dataset.mode===mode));
+            updateUI();saveTimerState();btnStartPause.textContent='▶ 开始';
+        }
+        function switchToBreak(short){
+            if(short){pomodoroPhase='shortBreak';countdownSeconds=settings.shortBreak*60;}
+            else{pomodoroPhase='longBreak';countdownSeconds=settings.longBreak*60;}
+            currentMode='countdown';hasTimerStarted=false;sessionSaved=false;isRunning=false;
+            if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+            startedPresetSeconds=countdownSeconds;
+            updateUI();saveTimerState();showToast('☕ 休息');btnStartPause.textContent='▶ 休息';
+        }
+        function switchToFocus(){
+            pomodoroPhase='focus';
+            const ap=document.querySelector('.preset-btn.active');
+            countdownSeconds=ap?parseInt(ap.dataset.minutes)*60:25*60;
+            currentMode='countdown';hasTimerStarted=false;sessionSaved=false;isRunning=false;
+            if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+            startedPresetSeconds=countdownSeconds;
+            updateUI();saveTimerState();showToast('🍅 继续');btnStartPause.textContent='▶ 专注';
+        }
+        function handlePomodoroComplete(){
+            if(currentMode==='countdown'&&pomodoroPhase==='focus'){
+                pomodoroCount++;
+                if(settings.autoSave)saveCurrentRecord(true);
+                if(pomodoroCount%settings.interval===0)switchToBreak(false);
+                else switchToBreak(true);
+            }else if(currentMode==='countdown'&&(pomodoroPhase==='shortBreak'||pomodoroPhase==='longBreak')){
+                switchToFocus();
+            }
+        }
+        function saveCurrentRecord(isAuto){
+            if(isRunning||sessionSaved)return;
+            let ds=0,type=currentMode;
+            if(currentMode==='countdown'){ds=Math.max(0,startedPresetSeconds-countdownSeconds);if(ds<=0)return;}
+            else ds=stopwatchSeconds;
+            if(ds<=0)return;
+            const dm=Math.round((ds/60)*10)/10;
+            const nt=noteInput.value.trim();
+            records.push({id:Date.now().toString(36),name:nt||'专注',note:nt,type,durationMinutes:dm,timestamp:new Date().toISOString()});
+            // 正计时也增加番茄计数
+            if(type==='stopwatch'&&ds>=25*60){
+                pomodoroCount += Math.floor(ds/(25*60));
+            }
+            saveRecords();
+            sessionSaved=true;hasTimerStarted=false;noteInput.value='';
+            if(currentMode==='countdown'){const ap=document.querySelector('.preset-btn.active');countdownSeconds=ap?parseInt(ap.dataset.minutes)*60:25*60;}
+            else stopwatchSeconds=0;
+            startedPresetSeconds=getPresetSeconds();
+            if(currentTaskId){const t=todos.find(x=>x.id===currentTaskId);if(t){t.pomodoroCount=(t.pomodoroCount||0)+1;saveTodos();}}
+            updateUI();renderChart();renderHeatmap();saveTimerState();
+            if(!isAuto)showToast('✅ 已保存');
+        }
+
+        function renderTodos(){
+            if(!todos.length){todoList.innerHTML='<li style="text-align:center;padding:20px;color:var(--text-light);">暂无待办</li>';return;}
+            todoList.innerHTML=todos.map(t=>`
+                <li class="todo-item" data-id="${t.id}">
+                    <div class="todo-check ${t.completed?'checked':''}" data-id="${t.id}">${t.completed?'✓':''}</div>
+                    <span class="todo-text ${t.completed?'completed':''}">${escapeHtml(t.text)}</span>
+                    <span class="todo-pomodoro" data-id="${t.id}">🍅${t.pomodoroCount||0}</span>
+                    <button class="todo-delete" data-id="${t.id}">✕</button>
+                </li>`).join('');
+        }
+        function handleTodoClick(e){
+            const li=e.target.closest('.todo-item');
+            if(!li)return;
+            const id=li.dataset.id,target=e.target;
+            if(target.classList.contains('todo-pomodoro')){
+                const t=todos.find(x=>x.id===id);
+                if(t){t.pomodoroCount=(t.pomodoroCount||0)+1;saveTodos();renderTodos();}
+                return;
+            }
+            if(target.classList.contains('todo-check')){
+                const t=todos.find(x=>x.id===id);
+                if(t){
+                    t.completed=!t.completed;t.completedAt=t.completed?new Date().toISOString():null;
+                    saveTodos();renderTodos();
+                    // 如果该任务被完成且是当前任务，解绑
+                    if(t.completed && currentTaskId===id){
+                        currentTaskId=null;
+                        $('currentTaskDisplay').textContent='📌 当前任务：无';
+                    }
+                }
+                return;
+            }
+            if(target.classList.contains('todo-delete')){
+                todos=todos.filter(x=>x.id!==id);saveTodos();renderTodos();
+                if(currentTaskId===id){currentTaskId=null;$('currentTaskDisplay').textContent='📌 当前任务：无';}
+                return;
+            }
+            const t=todos.find(x=>x.id===id);
+            if(t&&!t.completed){
+                if(currentTaskId===id){currentTaskId=null;$('currentTaskDisplay').textContent='📌 当前任务：无';}
+                else{currentTaskId=id;$('currentTaskDisplay').textContent=`📌 当前任务：${escapeHtml(t.text)}`;}
+            }
+        }
+
+        function renderRecords(){
+            const s=[...records].sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+            if(!s.length){recordList.innerHTML='<li style="text-align:center;padding:30px;color:var(--text-light);background:var(--card-bg);border-radius:12px;border:1.5px dashed var(--card-border);">📭 暂无学习记录</li>';return;}
+            recordList.innerHTML=s.slice(0,50).map(r=>{
+                const d=new Date(r.timestamp);
+                return `<li class="record-item"><div><div class="record-name">${escapeHtml(r.name)}</div><div class="record-meta">${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</div></div><div style="display:flex;gap:5px;align-items:center;"><span class="record-duration">${r.durationMinutes}分</span><button class="record-delete" data-id="${r.id}">✕</button></div></li>`;
+            }).join('');
+        }
+        function handleRecordDelete(e){
+            const btn=e.target.closest('.record-delete');
+            if(btn){
+                records=records.filter(r=>r.id!==btn.dataset.id);
+                saveRecords();renderRecords();updateStats();renderChart();renderHeatmap();showToast('已删除');
+            }
+        }
+
+        function updateStats(){
+            const today=new Date();today.setHours(0,0,0,0);
+            const tr=records.filter(r=>{const d=new Date(r.timestamp);d.setHours(0,0,0,0);return d.getTime()===today.getTime();});
+            const tm=Math.round(tr.reduce((s,r)=>s+r.durationMinutes,0)*10)/10;
+            statTotalMinutes.textContent=tm;
+            statSessions.textContent=tr.length;
+            statTomatoes.textContent=Math.floor(tm/25);
+            const p=Math.min(100,Math.floor((tm/dailyGoal)*100));
+            goalProgressBar.style.width=p+'%';
+            goalStatus.textContent=`${tm}/${dailyGoal}`;
+            goalEstimate.textContent=tm>=dailyGoal?'🎉 完成':`还需${Math.ceil((dailyGoal-tm)/25)}个番茄`;
+            const ws=new Date();ws.setDate(ws.getDate()-ws.getDay());ws.setHours(0,0,0,0);
+            const wr=records.filter(r=>new Date(r.timestamp)>=ws);
+            weekTotalMinutes.textContent=Math.round(wr.reduce((s,r)=>s+r.durationMinutes,0));
+            weekTotalSessions.textContent=wr.length;
+            weekTotalTodos.textContent=todos.filter(t=>t.completed&&t.completedAt&&new Date(t.completedAt)>=ws).length;
+            const ds=new Set();records.forEach(r=>ds.add(getDayKey(new Date(r.timestamp))));
+            let streak=0,cd=new Date();if(!ds.has(getDayKey(cd)))cd.setDate(cd.getDate()-1);
+            while(ds.has(getDayKey(cd))){streak++;cd.setDate(cd.getDate()-1);}
+            $('achievementBadge').textContent=`🔥 ${streak}天`;
+            $('achievementBadge2').textContent=`🔥 ${streak}天`;
+            const totalP=records.reduce((s,r)=>s+Math.floor(r.durationMinutes/25),0)+todos.reduce((s,t)=>s+(t.pomodoroCount||0),0);
+            $('totalPomoBadge').textContent=`🍅 ${totalP}`;
+            todoCountBadge.textContent=todos.filter(t=>!t.completed).length;
+        }
+
+        function renderChart(){
+            const today=new Date();let days=7;
+            if(chartPeriod==='month')days=30;else if(chartPeriod==='year')days=365;
+            const labels=[],data=[];
+            for(let i=days-1;i>=0;i--){
+                const d=new Date(today);d.setDate(today.getDate()-i);
+                labels.push(`${d.getMonth()+1}/${d.getDate()}`);
+                data.push(Math.round(records.filter(r=>getDayKey(new Date(r.timestamp))===getDayKey(d)).reduce((s,r)=>s+r.durationMinutes,0)*10)/10);
+            }
+            const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+            const tickColor=isDark?'#cdbdb6':'#6d5a52';
+            const gridColor=isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.04)';
+            if(studyChart){
+                studyChart.data.labels=labels;
+                studyChart.data.datasets[0].data=data;
+                studyChart.data.datasets[0].backgroundColor=isDark?'rgba(240,130,112,0.5)':'rgba(232,93,74,0.6)';
+                studyChart.options.scales.y.ticks.color=tickColor;
+                studyChart.options.scales.x.ticks.color=tickColor;
+                studyChart.options.scales.y.grid.color=gridColor;
+                studyChart.update();
+            }else{
+                studyChart=new Chart(studyChartCanvas,{
+                    type:'bar',
+                    data:{labels,datasets:[{label:'分钟',data,backgroundColor:isDark?'rgba(240,130,112,0.5)':'rgba(232,93,74,0.6)',borderWidth:0}]},
+                    options:{
+                        responsive:true,
+                        maintainAspectRatio:false,
+                        plugins:{legend:{display:false}},
+                        scales:{
+                            y:{beginAtZero:true,ticks:{color:tickColor,font:{size:10}},grid:{color:gridColor}},
+                            x:{ticks:{color:tickColor,maxTicksLimit:7,font:{size:10}},grid:{display:false}}
+                        }
+                    }
+                });
+            }
+        }
+        function renderHeatmap(){
+            const today=new Date(),sd=new Date(today);sd.setDate(sd.getDate()-364);
+            const dm={};records.forEach(r=>{const key=getDayKey(new Date(r.timestamp));dm[key]=(dm[key]||0)+r.durationMinutes;});
+            let cellsHtml='',labelsHtml='';
+            const colors=['var(--heat-0)','var(--heat-1)','var(--heat-2)','var(--heat-3)','var(--heat-4)'];
+            const monthNames=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+            let lastMonth=-1;
+            for(let i=0;i<365;i++){
+                const d=new Date(sd);d.setDate(sd.getDate()+i);
+                const m=dm[getDayKey(d)]||0;
+                let l=0;if(m>0)l=1;if(m>=60)l=2;if(m>=120)l=3;if(m>=240)l=4;
+                cellsHtml+=`<div class="heatmap-cell" data-level="${l}" style="width:9px;height:9px;border-radius:2px;background:${colors[l]};" title="${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}: ${Math.round(m)}分钟"></div>`;
+                // 生成标签：每列第一个格（每周开始）检查是否为新月份
+                const col=Math.floor(i/7);
+                if(i%7===0){ // 每列的第一天
+                    const month=d.getMonth();
+                    if(month!==lastMonth){
+                        lastMonth=month;
+                        labelsHtml+=`<div class="heatmap-label-cell" style="grid-column:${col+1};grid-row:1;">${monthNames[month]}</div>`;
+                    }else{
+                        labelsHtml+=`<div class="heatmap-label-cell"></div>`;
+                    }
+                }
+            }
+            heatmapGrid.innerHTML=cellsHtml;
+            heatmapLabels.innerHTML=labelsHtml;
+        }
+
+        function playSound(type){
+            try{
+                if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();}
+                const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+                o.connect(g);g.connect(audioCtx.destination);g.gain.value=0.3;
+                let f=880,d=0.3;if(type==='chime'){f=1047;d=0.5;}else if(type==='bird'){f=660;d=0.4;}
+                o.frequency.value=f;o.type='sine';o.start();o.stop(audioCtx.currentTime+d);
+            }catch(e){}
+        }
+
+        function enterFocusMode(){
+            focusModeOverlay.classList.add('active');
+            focusModeTimer.textContent=timerDisplay.textContent;
+            const quotes=['"专注是成功的基石"','"心无旁骛，方得始终"','"此刻的专注，是未来的自由"','"静下心来，世界都是你的"'];
+            focusModeQuote.textContent=quotes[Math.floor(Math.random()*quotes.length)];
+        }
+        function exitFocusMode(){focusModeOverlay.classList.remove('active');}
+
+        function handleKey(e){
+            const overlays=[authOverlay,editProfileOverlay,soundPopup];
+            if(overlays.some(o=>o.style.display==='flex'))return;
+            if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
+            if(e.code==='Space'){e.preventDefault();isRunning?pauseTimer():startTimer();}
+            else if(e.code==='KeyR'){e.preventDefault();resetTimer();}
+            else if(e.code==='KeyS'){e.preventDefault();saveCurrentRecord(false);}
+            else if(e.code==='KeyF'){e.preventDefault();focusModeOverlay.classList.contains('active')?exitFocusMode():enterFocusMode();}
+            else if(e.code==='Escape'){exitFocusMode();}
+        }
+
+        function updateUI(){updateTimerDisplay();updateStatusUI();updateSaveBtn();renderRecords();renderTodos();updateStats();}
+
+        btnStartPause.addEventListener('click',()=>{if(isRunning){pauseTimer();btnStartPause.textContent='▶ 继续';}else{startTimer();btnStartPause.textContent='⏸ 暂停';}});
+        btnReset.addEventListener('click',resetTimer);
+        btnSaveRecord.addEventListener('click',()=>saveCurrentRecord(false));
+        modeTabs.forEach(t=>t.addEventListener('click',()=>switchMode(t.dataset.mode)));
+        btnAddTodo.addEventListener('click',()=>{const tx=todoInput.value.trim();if(!tx){showToast('请输入任务');return;}todos.push({id:Date.now().toString(36),text:tx,completed:false,pomodoroCount:0,timestamp:new Date().toISOString()});saveTodos();todoInput.value='';renderTodos();updateStats();});
+        todoInput.addEventListener('keypress',e=>{if(e.key==='Enter')btnAddTodo.click();});
+        todoList.addEventListener('click',handleTodoClick);
+        recordList.addEventListener('click',handleRecordDelete);
+        goalInput.addEventListener('change',()=>{const v=parseInt(goalInput.value);if(!isNaN(v)&&v>0){dailyGoal=v;saveGoal();updateStats();}else goalInput.value=dailyGoal;});
+        btnThemeToggle.addEventListener('click',()=>{
+            const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+            if(isDark){document.documentElement.removeAttribute('data-theme');localStorage.setItem(KEYS.theme,'light');}
+            else{document.documentElement.setAttribute('data-theme','dark');localStorage.setItem(KEYS.theme,'dark');}
+            renderChart();renderHeatmap();
+        });
+        btnFocusMode.addEventListener('click',enterFocusMode);
+        focusModeExit.addEventListener('click',exitFocusMode);
+        btnExportData.addEventListener('click',()=>{
+            if(!records.length){showToast('无记录');return;}
+            const csv=['日期,内容,类型,分钟',...records.map(r=>{const d=new Date(r.timestamp);return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()},${r.name},${r.type},${r.durationMinutes}`;})].join('\n');
+            const blob=new Blob(['\uFEFF'+csv],{type:'text/csv'});
+            const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='番茄记录.csv';a.click();
+        });
+        btnExportJSON.addEventListener('click',()=>{
+            const data={records,todos,dailyGoal,presets:customPresets,settings,pomodoroCount};
+            const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+            const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='番茄数据.json';a.click();
+        });
+        btnImportJSON.addEventListener('click',()=>{
+            const input=document.createElement('input');input.type='file';input.accept='.json';
+            input.onchange=e=>{
+                const r=new FileReader();
+                r.onload=ev=>{try{
+                    const d=JSON.parse(ev.target.result);
+                    if(!d||typeof d!=='object'){showToast('格式错误');return;}
+                    if(d.records&&Array.isArray(d.records))records=d.records.filter(x=>x&&x.durationMinutes!==undefined);
+                    if(d.todos&&Array.isArray(d.todos))todos=d.todos.filter(x=>x&&x.text);
+                    if(d.dailyGoal&&typeof d.dailyGoal==='number'&&d.dailyGoal>0)dailyGoal=d.dailyGoal;
+                    if(d.presets&&Array.isArray(d.presets))customPresets=d.presets.filter(p=>typeof p==='number');
+                    if(d.settings&&typeof d.settings==='object')settings={...settings,...d.settings};
+                    if(d.pomodoroCount&&typeof d.pomodoroCount==='number')pomodoroCount=d.pomodoroCount;
+                    saveUserData();updateUI();renderChart();renderHeatmap();renderPresets();
+                    showToast('✅ 导入成功');
+                }catch(err){showToast('导入失败');}};
+                r.readAsText(e.target.files[0]);
+            };
+            input.click();
+        });
+        btnClearAll.addEventListener('click',()=>{
+            if(prompt('输入 YES 确认清除')==='YES'){
+                records=[];todos=[];pomodoroCount=0;
+                localStorage.removeItem(getDataKey());
+                resetTimer();
+                updateUI();renderChart();renderHeatmap();
+                showToast('✅ 所有本地数据已清除');
+            }
+        });
+        chartTabs.forEach(t=>t.addEventListener('click',()=>{chartTabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');chartPeriod=t.dataset.period;renderChart();}));
+        document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>{
+            document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+            $(n.dataset.page).classList.add('active');n.classList.add('active');
+            if(n.dataset.page==='pageRecords'){renderChart();renderHeatmap();}
+            else{
+                if(studyChart){try{studyChart.destroy();}catch(e){} studyChart=null;}
+            }
+        }));
+        document.addEventListener('keydown',handleKey);
+
+        btnAuthToggle.addEventListener('click',()=>{
+            authMode=authMode==='login'?'register':'login';
+            authTitle.textContent=authMode==='login'?'🔐 登录':'📝 注册';
+            authNameField.style.display=authMode==='register'?'block':'none';
+            authAvatarSection.style.display=authMode==='register'?'block':'none';
+            btnAuthSubmit.textContent=authMode==='login'?'登录':'注册';
+            authTempAvatarData=null;authAvatarPreview.innerHTML='🍅';
+        });
+        btnAuthSubmit.addEventListener('click',handleAuthSubmit);
+        btnAuthGuest.addEventListener('click',()=>{authOverlay.style.display='none';showToast('游客模式');});
+        btnLoginRegister.addEventListener('click',()=>{
+            if(currentUser){
+                if(confirm('切换账号将退出当前账号，继续？')){
+                    saveUserData();
+                    currentUser=null;saveCurrentUser(null);updateUserUI();resetTimer();
+                    loadUserData();renderPresets();updateUI();renderChart();renderHeatmap();
+                    authOverlay.style.display='flex';
+                }
+            }else{
+                saveUserData();
+                authOverlay.style.display='flex';
+            }
+        });
+        btnLogout.addEventListener('click',()=>{
+            if(confirm('退出登录？')){
+                saveUserData();
+                currentUser=null;saveCurrentUser(null);updateUserUI();resetTimer();
+                loadUserData();renderPresets();updateUI();renderChart();renderHeatmap();
+                authOverlay.style.display='flex';
+            }
+        });
+        btnEditProfile.addEventListener('click',()=>{
+            if(!currentUser){showToast('请先登录');return;}
+            editNameInput.value=currentUser.name||'';
+            editAvatarPreview.textContent=currentUser.avatar||'🍅';
+            editTempAvatarData=null;
+            editProfileOverlay.style.display='flex';
+        });
+        btnEditCancel.addEventListener('click',()=>editProfileOverlay.style.display='none');
+        btnEditSave.addEventListener('click',()=>{
+            const name=editNameInput.value.trim();
+            if(!name){showToast('请输入昵称');return;}
+            currentUser.name=name;
+            if(editTempAvatarData)currentUser.avatar=editTempAvatarData;
+            saveCurrentUser(currentUser);
+            const users=loadUsers();const idx=users.findIndex(u=>u.email===currentUser.email);
+            if(idx>=0){users[idx].name=name;if(editTempAvatarData)users[idx].avatar=editTempAvatarData;saveUsers(users);}
+            updateUserUI();editProfileOverlay.style.display='none';showToast('✅ 已更新');
+        });
+        authAvatarFile.addEventListener('change',function(){
+            const f=this.files[0];if(!f)return;
+            if(f.size>200*1024){showToast('图片<200KB');return;}
+            const r=new FileReader();r.onload=e=>{authTempAvatarData=e.target.result;authAvatarPreview.innerHTML=`<img src="${authTempAvatarData}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;};r.readAsDataURL(f);
+        });
+        editAvatarFile.addEventListener('change',function(){
+            const f=this.files[0];if(!f)return;
+            if(f.size>200*1024){showToast('图片<200KB');return;}
+            const r=new FileReader();r.onload=e=>{editTempAvatarData=e.target.result;editAvatarPreview.innerHTML=`<img src="${editTempAvatarData}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;};r.readAsDataURL(f);
+        });
+        btnSoundSettings.addEventListener('click',()=>soundPopup.style.display='flex');
+        btnSoundCancel.addEventListener('click',()=>soundPopup.style.display='none');
+        btnSoundSave.addEventListener('click',()=>{
+            const sel=document.querySelector('input[name="soundOption"]:checked');
+            if(sel){soundType=sel.value;localStorage.setItem(KEYS.sound,soundType);showToast('🔔 已保存');}
+            soundPopup.style.display='none';
+        });
+        themeSelector.addEventListener('click',e=>{
+            const dot=e.target.closest('.theme-dot');
+            if(dot){
+                const accent=dot.dataset.accent;
+                document.documentElement.style.setProperty('--tomato',accent);
+                document.documentElement.style.setProperty('--tomato-light',accent+'22');
+                localStorage.setItem(KEYS.accent,accent);
+                document.querySelectorAll('.theme-dot').forEach(d=>d.classList.remove('active'));
+                dot.classList.add('active');
+                renderChart();renderHeatmap();
+            }
+        });
+        btnAddPreset.addEventListener('click',addPreset);
+
+        function init(){
+            const theme=localStorage.getItem(KEYS.theme);
+            if(theme==='dark'){document.documentElement.setAttribute('data-theme','dark');btnThemeToggle.textContent='☀️';}
+            const accent=localStorage.getItem(KEYS.accent);
+            if(accent){document.documentElement.style.setProperty('--tomato',accent);document.documentElement.style.setProperty('--tomato-light',accent+'22');}
+            currentUser=loadCurrentUser();
+            if(!currentUser){authOverlay.style.display='flex';}else{authOverlay.style.display='none';}
+            loadUserData();
+            updateUserUI();
+            renderPresets();
+            const restored=loadTimerState();
+            if(!restored){countdownSeconds=25*60;isRunning=false;}
+            updateUI();
+            renderChart();
+            renderHeatmap();
+        }
+        init();
+    })();
+    </script>
+</body>
+</html>
