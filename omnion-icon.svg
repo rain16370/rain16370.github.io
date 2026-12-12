@@ -1,0 +1,103 @@
+<!--
+  万象核（Omni-Core）· Omnion（万象永恒）品牌图标
+
+  设计说明
+  --------
+  1. 外层圆环 = 深空球体轮廓（呼应字母 O / Omnion），青→紫渐变；
+  2. 顶部弧 = 紫色脑波光环（思考与编码）；
+  3. 中央 = 青蓝发光大眼睛（表情核心）；
+  4. 两侧 = 几何三指钳形机械手；
+  5. 外围 = 金/青交错轨道环（全能永恒）。
+
+  版权：(c) 2025 rain（黄锐）· 新途游工作室 · MIT
+  改色/改尺寸请改这里的色值常量，不要手改 path。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"
+     width="256" height="256" role="img" aria-label="Omnion 万象核">
+  <title>Omnion 万象核（Omni-Core）</title>
+  <desc>抽象星核生命体：深空球体 + 脑波光环 + 大眼睛 + 机械手 + 轨道环</desc>
+
+  <defs>
+    <!-- 深空底色 -->
+    <radialGradient id="core" cx="50%" cy="45%" r="55%">
+      <stop offset="0%"  stop-color="#00D4FF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#0A0E1A" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#0A0E1A" stop-opacity="0.80"/>
+    </radialGradient>
+
+    <!-- 脑波光环：紫金 -->
+    <linearGradient id="halo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#A855F7"/>
+      <stop offset="50%"  stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+
+    <!-- 轨道环：金/青交错 -->
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#FFD166"/>
+      <stop offset="50%"  stop-color="#00D4FF"/>
+      <stop offset="100%" stop-color="#FFD166"/>
+    </linearGradient>
+
+    <!-- 大眼睛辉光 -->
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%"   stop-color="#00D4FF" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#00D4FF" stop-opacity="0"/>
+      </radialGradient>
+    </filter>
+  </defs>
+
+  <!-- 1) 外围交错轨道环（倾斜 -18°，象征"转起来"） -->
+  <g transform="rotate(-18 128 128)" opacity="0.92">
+    <ellipse cx="128" cy="128" rx="118" ry="44" fill="none"
+             stroke="url(#orbit)" stroke-width="5" stroke-dasharray="26 16"/>
+    <ellipse cx="128" cy="128" rx="104" ry="104" fill="none"
+             stroke="url(#orbit)" stroke-width="3" stroke-dasharray="8 14"
+             opacity="0.55"/>
+  </g>
+
+  <!-- 2) 底部能量尾迹 -->
+  <g opacity="0.7">
+    <circle cx="104" cy="214" r="4"   fill="#00D4FF" opacity="0.85"/>
+    <circle cx="128" cy="222" r="5.5" fill="#FFD166" opacity="0.95"/>
+    <circle cx="152" cy="214" r="4"   fill="#A855F7" opacity="0.85"/>
+  </g>
+
+  <!-- 3) 深空球体（O 形主体） -->
+  <circle cx="128" cy="128" r="82" fill="url(#core)"
+          stroke="#00D4FF" stroke-width="4"/>
+
+  <!-- 球体暗面：制造半透明体积感 -->
+  <path d="M128 46a82 82 0 0 1 0 164 82 82 0 0 0 0-164z"
+        fill="#0A0E1A" opacity="0.35"/>
+
+  <!-- 4) 顶部脑波光环 -->
+  <path d="M84 52a82 82 0 0 1 88 0" fill="none"
+        stroke="url(#halo)" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="84"  cy="52" r="6" fill="#A855F7"/>
+  <circle cx="172" cy="52" r="6" fill="#FFD166"/>
+
+  <!-- 5) 中央青蓝发光大眼睛 -->
+  <circle cx="128" cy="128" r="30" fill="url(#glowGrad)"/>
+  <ellipse cx="128" cy="128" rx="26" ry="24" fill="#00D4FF" opacity="0.22"/>
+  <ellipse cx="128" cy="128" rx="19" ry="23" fill="#00D4FF"/>
+  <ellipse cx="128" cy="128" rx="8"  ry="15" fill="#0A0E1A" opacity="0.85"/>
+  <!-- 高光 -->
+  <ellipse cx="121" cy="119" rx="5" ry="6" fill="#FFFFFF" opacity="0.92"/>
+
+  <!-- 6) 两侧三指钳形机械手 -->
+  <g fill="none" stroke="#00D4FF" stroke-width="6" stroke-linecap="round">
+    <!-- 左臂 -->
+    <path d="M46 108v34"/>
+    <path d="M46 108l-13 -12"/>
+    <path d="M46 108l-13  12"/>
+    <!-- 右臂 -->
+    <path d="M210 108v34"/>
+    <path d="M210 108l13 -12"/>
+    <path d="M210 108l13  12"/>
+  </g>
+  <!-- 手腕节点 -->
+  <circle cx="46"  cy="125" r="6" fill="#00D4FF"/>
+  <circle cx="210" cy="125" r="6" fill="#00D4FF"/>
+</svg>
