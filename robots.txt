@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /assets/
+Disallow: /videos/
 
-Sitemap: https://startour.pages.dev/sitemap.xml
+Sitemap: __SITE_URL__sitemap.xml
